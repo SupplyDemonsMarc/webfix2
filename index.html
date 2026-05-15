@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Pro Trading</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04070f;--s1:#080e1c;--s2:#0d1627;--s3:#111d2e;
+  --b1:rgba(88,196,172,.13);--b2:rgba(88,196,172,.32);--b3:rgba(88,196,172,.55);
+  --ac:#58c4ac;--ac2:#2ee8c6;--ac3:#1ac9a8;
+  --buy:#1fd672;--sell:#f0434e;--neu:#f0b030;
+  --txt:#dff0ec;--mut:#6b9e96;--dim:#3a6660;
+  --fh:'Syne',sans-serif;--fm:'Space Mono',monospace;
+  --r:12px;--r2:16px;
+  --sh:0 4px 24px rgba(0,0,0,.45);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:var(--fh);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(88,196,172,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(88,196,172,.022) 1px,transparent 1px);
+  background-size:48px 48px;pointer-events:none;z-index:0}
+.glow{position:fixed;border-radius:50%;pointer-events:none;z-index:0;transition:all 1s}
+#g1{width:800px;height:800px;top:-300px;left:-300px;background:radial-gradient(circle,rgba(88,196,172,.065) 0%,transparent 65%)}
+#g2{width:600px;height:600px;bottom:-200px;right:-200px;background:radial-gradient(circle,rgba(46,232,198,.045) 0%,transparent 65%)}
+
+/* ── VIEWS ── */
+.view{display:none;min-height:100vh;position:relative;z-index:1}
+.view.active{display:flex;flex-direction:column}
+
+/* ── AUTH LAYOUT ── */
+.auth-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:24px}
+.auth-box{width:100%;max-width:440px;background:var(--s1);border:1px solid var(--b2);border-radius:22px;padding:40px;box-shadow:var(--sh)}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:30px;justify-content:center}
+.auth-logo-ic{width:40px;height:40px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 0 24px rgba(46,232,198,.3)}
+.auth-logo-tx{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.auth-logo-tx em{color:var(--ac2);font-style:normal}
+.auth-title{font-size:22px;font-weight:800;text-align:center;margin-bottom:6px;letter-spacing:-.5px}
+.auth-sub{font-size:12px;font-family:var(--fm);color:var(--mut);text-align:center;margin-bottom:28px;line-height:1.5}
+.form-grp{margin-bottom:16px}
+.form-lbl{font-size:11px;font-family:var(--fm);color:var(--mut);letter-spacing:.8px;text-transform:uppercase;margin-bottom:7px;display:block}
+.form-inp{width:100%;background:var(--bg);border:1px solid var(--b1);border-radius:var(--r);padding:12px 15px;color:var(--txt);font-family:var(--fm);font-size:13px;outline:none;transition:all .2s}
+.form-inp:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(88,196,172,.08)}
+.form-inp::placeholder{color:var(--dim)}
+.btn-main{width:100%;background:linear-gradient(135deg,var(--ac3) 0%,var(--ac2) 100%);border:none;border-radius:var(--r);padding:13px;font-family:var(--fh);font-size:14px;font-weight:800;color:#04070f;cursor:pointer;transition:all .2s;letter-spacing:.3px;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+.btn-main:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 6px 20px rgba(46,232,198,.3)}
+.btn-main:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-sec{width:100%;background:transparent;border:1px solid var(--b2);border-radius:var(--r);padding:11px;font-family:var(--fh);font-size:13px;font-weight:600;color:var(--ac);cursor:pointer;transition:all .2s;margin-top:10px}
+.btn-sec:hover{background:rgba(88,196,172,.07);border-color:var(--b3)}
+.auth-link{text-align:center;margin-top:20px;font-size:12px;font-family:var(--fm);color:var(--mut)}
+.auth-link span{color:var(--ac2);cursor:pointer;font-weight:700}
+.auth-link span:hover{text-decoration:underline}
+.alert{padding:10px 14px;border-radius:var(--r);font-size:12px;font-family:var(--fm);margin-bottom:14px;display:none;line-height:1.5}
+.alert.er{display:block;color:var(--sell);background:rgba(240,67,78,.08);border:1px solid rgba(240,67,78,.25)}
+.alert.ok{display:block;color:var(--buy);background:rgba(31,214,114,.08);border:1px solid rgba(31,214,114,.25)}
+.alert.if{display:block;color:var(--neu);background:rgba(240,176,48,.07);border:1px solid rgba(240,176,48,.2)}
+.divider{display:flex;align-items:center;gap:12px;margin:18px 0;font-size:10px;font-family:var(--fm);color:var(--dim)}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--b1)}
+
+/* ── APP LAYOUT ── */
+.app-nav{background:var(--s1);border-bottom:1px solid var(--b1);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;backdrop-filter:blur(12px)}
+.nav-logo{display:flex;align-items:center;gap:9px}
+.nav-logo-ic{width:30px;height:30px;background:linear-gradient(135deg,var(--ac),var(--ac2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.nav-logo-tx{font-weight:800;font-size:16px;letter-spacing:-.3px}
+.nav-logo-tx em{color:var(--ac);font-style:normal}
+.nav-right{display:flex;align-items:center;gap:12px}
+.nav-limit{background:rgba(88,196,172,.09);border:1px solid var(--b2);border-radius:8px;padding:5px 12px;font-family:var(--fm);font-size:11px;color:var(--ac);display:flex;align-items:center;gap:6px}
+.nav-limit.low{color:var(--neu);background:rgba(240,176,48,.08);border-color:rgba(240,176,48,.25)}
+.nav-limit.empty{color:var(--sell);background:rgba(240,67,78,.08);border-color:rgba(240,67,78,.25)}
+.nav-user{font-family:var(--fm);font-size:11px;color:var(--mut)}
+.nav-user span{color:var(--txt);font-weight:700}
+.nav-btn{background:none;border:1px solid var(--b1);color:var(--mut);padding:5px 12px;border-radius:7px;font-family:var(--fm);font-size:11px;cursor:pointer;transition:all .2s}
+.nav-btn:hover{border-color:var(--b2);color:var(--txt)}
+.nav-btn.admin{border-color:var(--b2);color:var(--ac)}
+
+/* APP BODY */
+.app-body{flex:1;max-width:1100px;margin:0 auto;padding:24px 20px;width:100%}
+.app-grid{display:grid;grid-template-columns:1fr 360px;gap:18px}
+@media(max-width:820px){.app-grid{grid-template-columns:1fr}}
+
+/* API KEY SECTION */
+.api-bar{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:14px 18px;margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.api-bar-lbl{font-size:10px;font-family:var(--fm);color:var(--mut);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+.api-bar-inp{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:8px 12px;color:var(--txt);font-family:var(--fm);font-size:12px;outline:none;transition:border-color .2s}
+.api-bar-inp:focus{border-color:var(--ac)}
+.api-bar-inp::placeholder{color:var(--dim)}
+.api-bar-btn{background:rgba(88,196,172,.1);border:1px solid var(--b2);color:var(--ac);padding:8px 14px;border-radius:8px;font-family:var(--fh);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}
+.api-bar-btn:hover{background:rgba(88,196,172,.2)}
+.api-bar-status{font-size:10px;font-family:var(--fm);padding:0;width:100%;display:none}
+.api-bar-status.ok{display:block;color:var(--buy)}
+.api-bar-status.er{display:block;color:var(--sell)}
+
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);overflow:hidden}
+.card-h{padding:14px 18px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.card-t{font-size:10px;font-family:var(--fm);color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+.card-b{padding:18px}
+
+/* FORM ELEMENTS IN CARD */
+.flbl{font-size:10px;font-family:var(--fm);color:var(--mut);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;display:block}
+.tf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:18px}
+.tfb{background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:9px 0;text-align:center;font-family:var(--fm);font-size:12px;font-weight:700;color:var(--mut);cursor:pointer;transition:all .15s;border-width:1px}
+.tfb:hover{border-color:var(--ac);color:var(--ac)}
+.tfb.on{background:rgba(88,196,172,.12);border-color:var(--ac2);color:var(--ac2)}
+.cinp{width:100%;background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:10px 12px;color:var(--txt);font-family:var(--fm);font-size:13px;outline:none;transition:border-color .2s;margin-bottom:18px}
+.cinp:focus{border-color:var(--ac)}
+.cinp::placeholder{color:var(--dim)}
+select.cinp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath fill='%2358c4ac' d='M7 9L2 4h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+select.cinp option{background:#080e1c;color:var(--txt)}
+
+/* DROP ZONE */
+.dz{border:2px dashed var(--b2);border-radius:12px;background:rgba(88,196,172,.02);min-height:175px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.dz:hover,.dz.ov{border-color:var(--ac2);background:rgba(88,196,172,.06)}
+.dz input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2}
+.dz-ic{font-size:36px;margin-bottom:10px;pointer-events:none}
+.dz-tx{font-size:13px;color:var(--mut);text-align:center;pointer-events:none;line-height:1.5}
+.dz-sx{font-size:10px;font-family:var(--fm);color:var(--dim);margin-top:5px;pointer-events:none}
+.dz-prev{max-width:100%;max-height:260px;border-radius:8px;display:none;object-fit:contain;pointer-events:none}
+.dz-prev.vis{display:block}
+.dz-info{font-size:10px;font-family:var(--fm);color:rgba(88,196,172,.55);margin-top:5px;text-align:center;pointer-events:none;display:none}
+.dz-info.vis{display:block}
+.dz-clr{position:absolute;top:8px;right:8px;background:rgba(240,67,78,.85);border:none;color:#fff;border-radius:6px;width:26px;height:26px;font-size:14px;cursor:pointer;display:none;align-items:center;justify-content:center;z-index:3}
+.dz-clr.vis{display:flex}
+
+/* ANALYZE BTN */
+.btn-az{width:100%;margin-top:14px;background:linear-gradient(135deg,var(--ac3),var(--ac2));border:none;border-radius:11px;padding:14px;font-family:var(--fh);font-size:15px;font-weight:800;color:#04070f;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:9px;letter-spacing:.3px}
+.btn-az:hover{opacity:.9;transform:translateY(-1px);box-shadow:0 6px 22px rgba(46,232,198,.28)}
+.btn-az:disabled{opacity:.38;cursor:not-allowed;transform:none;box-shadow:none}
+.sp{width:16px;height:16px;border:2px solid rgba(4,7,15,.3);border-top-color:#04070f;border-radius:50%;animation:rot .65s linear infinite;display:none}
+.btn-az.ld .sp{display:block}
+.btn-az.ld .blbl{display:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* STATUS BAR */
+.sb{margin-top:10px;padding:9px 13px;border-radius:9px;font-size:11px;font-family:var(--fm);display:none;align-items:flex-start;gap:8px;line-height:1.6}
+.sb.vis{display:flex}
+.sb.ld{background:rgba(88,196,172,.07);border:1px solid var(--b2);color:var(--ac)}
+.sb.er{background:rgba(240,67,78,.07);border:1px solid rgba(240,67,78,.28);color:var(--sell)}
+.sb.ok{background:rgba(31,214,114,.06);border:1px solid rgba(31,214,114,.25);color:var(--buy)}
+.sb-sp{width:12px;height:12px;border:2px solid rgba(88,196,172,.25);border-top-color:var(--ac);border-radius:50%;animation:rot .65s linear infinite;flex-shrink:0;margin-top:1px}
+
+/* RESULTS */
+.rp{display:flex;flex-direction:column;gap:14px}
+
+/* SIGNAL */
+.sigbox{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);overflow:hidden}
+.sig-h{padding:13px 17px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between}
+.sig-body{padding:22px 17px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:125px}
+.sig-idle{font-size:11px;font-family:var(--fm);color:rgba(107,158,150,.3);letter-spacing:1px}
+.sig-dir{font-size:52px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:5px;display:none}
+.sig-dir.buy{color:var(--buy);display:block}
+.sig-dir.sell{color:var(--sell);display:block}
+.sig-dir.hold{color:var(--neu);display:block}
+.sig-ent{font-size:11px;font-family:var(--fm);color:var(--mut);max-width:290px;display:none;line-height:1.55}
+.sig-ent.vis{display:block}
+.cm{width:100%;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;margin-top:12px;display:none}
+.cm.vis{display:block}
+.cf{height:100%;border-radius:3px;transition:width .9s ease}
+.cf.buy{background:var(--buy)}.cf.sell{background:var(--sell)}.cf.hold{background:var(--neu)}
+
+/* METRICS */
+.mgs{display:none;grid-template-columns:1fr 1fr;gap:9px}
+.mgs.vis{display:grid}
+.mc{background:var(--s1);border:1px solid var(--b1);border-radius:11px;padding:12px 13px}
+.ml{font-size:9px;font-family:var(--fm);color:var(--mut);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.mv{font-size:15px;font-weight:700;font-family:var(--fm)}
+.mv.g{color:var(--buy)}.mv.r{color:var(--sell)}.mv.a{color:var(--neu)}.mv.d{color:var(--txt)}
+
+/* ANALYSIS */
+.anbox{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);overflow:hidden}
+.an-dots{display:none;gap:6px;justify-content:center;padding:26px;align-items:center}
+.an-dots.vis{display:flex}
+.an-dots span{width:7px;height:7px;border-radius:50%;background:var(--ac);animation:db 1.15s infinite ease-in-out}
+.an-dots span:nth-child(2){animation-delay:.2s}
+.an-dots span:nth-child(3){animation-delay:.4s}
+@keyframes db{0%,80%,100%{transform:scale(.7);opacity:.35}40%{transform:scale(1);opacity:1}}
+.an-idle{padding:26px 16px;text-align:center;font-size:11px;font-family:var(--fm);color:rgba(107,158,150,.28);letter-spacing:1px}
+.an-idle.hid{display:none}
+.an-con{padding:14px 16px;font-size:12px;line-height:1.7;color:var(--mut);font-family:var(--fm);max-height:265px;overflow-y:auto;display:none}
+.an-con.vis{display:block}
+.an-con::-webkit-scrollbar{width:3px}
+.an-con::-webkit-scrollbar-thumb{background:var(--b1);border-radius:2px}
+
+/* HISTORY */
+.hist-sec{margin-top:24px}
+.hist-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hist-ti{font-size:10px;font-family:var(--fm);color:var(--mut);letter-spacing:1px;text-transform:uppercase}
+.hist-clr{font-size:10px;font-family:var(--fm);color:var(--dim);background:none;border:none;cursor:pointer;transition:color .2s}
+.hist-clr:hover{color:var(--sell)}
+.hlist{display:flex;flex-direction:column;gap:7px}
+.hemp{text-align:center;padding:24px;font-size:10px;font-family:var(--fm);color:rgba(107,158,150,.22);letter-spacing:1px;border:1px dashed var(--b1);border-radius:12px}
+.hi{background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:10px 15px;display:flex;align-items:center;gap:12px;font-family:var(--fm);font-size:11px;transition:border-color .15s}
+.hi:hover{border-color:var(--b2)}
+.hbg{font-size:9px;font-weight:700;padding:3px 9px;border-radius:4px;letter-spacing:1px}
+.hbg.buy{background:rgba(31,214,114,.12);color:var(--buy)}
+.hbg.sell{background:rgba(240,67,78,.12);color:var(--sell)}
+.hbg.hold{background:rgba(240,176,48,.1);color:var(--neu)}
+.hinfo{flex:1;color:var(--mut)}
+.htm{color:rgba(107,158,150,.35);font-size:9px}
+
+/* ── ADMIN LAYOUT ── */
+.admin-wrap{flex:1;max-width:1000px;margin:0 auto;padding:24px 20px;width:100%}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.admin-title{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.admin-title span{color:var(--ac)}
+.admin-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.atab{background:var(--s2);border:1px solid var(--b1);border-radius:8px;padding:8px 16px;font-family:var(--fm);font-size:11px;color:var(--mut);cursor:pointer;transition:all .15s;letter-spacing:.5px}
+.atab:hover{border-color:var(--b2);color:var(--ac)}
+.atab.on{background:rgba(88,196,172,.12);border-color:var(--ac);color:var(--ac2)}
+.tab-pane{display:none}
+.tab-pane.on{display:block}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.stat-c{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);padding:16px}
+.stat-l{font-size:9px;font-family:var(--fm);color:var(--mut);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px}
+.stat-v{font-size:24px;font-weight:800;font-family:var(--fm);letter-spacing:-1px}
+.stat-v.g{color:var(--buy)}.stat-v.r{color:var(--sell)}.stat-v.a{color:var(--ac2)}.stat-v.y{color:var(--neu)}
+
+/* USER TABLE */
+.tbl-wrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-family:var(--fm);font-size:12px}
+.tbl th{padding:10px 14px;text-align:left;font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--dim);border-bottom:1px solid var(--b1);white-space:nowrap}
+.tbl td{padding:11px 14px;border-bottom:1px solid rgba(88,196,172,.06);color:var(--mut);vertical-align:middle;white-space:nowrap}
+.tbl tr:hover td{background:rgba(88,196,172,.025)}
+.tbl tr:last-child td{border-bottom:none}
+.role-badge{font-size:9px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.5px}
+.role-badge.admin{background:rgba(240,176,48,.12);color:var(--neu);border:1px solid rgba(240,176,48,.2)}
+.role-badge.user{background:rgba(88,196,172,.1);color:var(--ac);border:1px solid var(--b1)}
+.lim-badge{font-weight:700;color:var(--txt)}
+.lim-badge.low{color:var(--neu)}
+.lim-badge.empty{color:var(--sell)}
+.tbl-acts{display:flex;gap:6px;align-items:center}
+.btn-sm{padding:5px 11px;border-radius:6px;font-family:var(--fh);font-size:11px;font-weight:700;cursor:pointer;border:1px solid;transition:all .15s;white-space:nowrap}
+.btn-sm.add{color:var(--buy);border-color:rgba(31,214,114,.3);background:rgba(31,214,114,.08)}
+.btn-sm.add:hover{background:rgba(31,214,114,.16)}
+.btn-sm.sub{color:var(--sell);border-color:rgba(240,67,78,.25);background:rgba(240,67,78,.07)}
+.btn-sm.sub:hover{background:rgba(240,67,78,.14)}
+.btn-sm.del{color:var(--sell);border-color:rgba(240,67,78,.2);background:transparent}
+.btn-sm.del:hover{background:rgba(240,67,78,.1)}
+.btn-sm.pw{color:var(--ac);border-color:var(--b2);background:transparent}
+.btn-sm.pw:hover{background:rgba(88,196,172,.08)}
+.btn-sm:disabled{opacity:.35;cursor:not-allowed}
+.no-users{text-align:center;padding:32px;font-size:11px;color:rgba(107,158,150,.3);letter-spacing:1px}
+
+/* ADD LIMIT PANEL */
+.add-lim-panel{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:18px;margin-bottom:18px}
+.add-lim-title{font-size:12px;font-weight:700;color:var(--txt);margin-bottom:14px}
+.add-lim-row{display:flex;gap:9px;flex-wrap:wrap;align-items:flex-end}
+.add-lim-grp{display:flex;flex-direction:column;gap:6px;flex:1;min-width:140px}
+.add-lim-lbl{font-size:10px;font-family:var(--fm);color:var(--mut);letter-spacing:.8px;text-transform:uppercase}
+.add-lim-inp{background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:9px 12px;color:var(--txt);font-family:var(--fm);font-size:13px;outline:none;transition:border-color .2s;width:100%}
+.add-lim-inp:focus{border-color:var(--ac)}
+.add-lim-inp::placeholder{color:var(--dim)}
+.btn-add-lim{background:rgba(31,214,114,.12);border:1px solid rgba(31,214,114,.3);color:var(--buy);padding:9px 18px;border-radius:8px;font-family:var(--fh);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;align-self:flex-end}
+.btn-add-lim:hover{background:rgba(31,214,114,.22)}
+
+/* API KEY SETTINGS */
+.settings-card{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.settings-title{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.settings-row{display:flex;gap:9px;align-items:stretch;flex-wrap:wrap}
+.settings-inp{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--b1);border-radius:8px;padding:10px 13px;color:var(--txt);font-family:var(--fm);font-size:13px;outline:none;transition:border-color .2s}
+.settings-inp:focus{border-color:var(--ac)}
+.settings-inp::placeholder{color:var(--dim)}
+.btn-settings-save{background:rgba(88,196,172,.1);border:1px solid var(--b2);color:var(--ac2);padding:10px 18px;border-radius:8px;font-family:var(--fh);font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap}
+.btn-settings-save:hover{background:rgba(88,196,172,.2)}
+.settings-note{font-size:11px;font-family:var(--fm);color:var(--mut);margin-top:9px;line-height:1.6}
+.settings-note a{color:var(--ac);text-decoration:none}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(4,7,15,.8);z-index:1000;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-bg.vis{display:flex}
+.modal{background:var(--s1);border:1px solid var(--b2);border-radius:18px;padding:28px;max-width:400px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.6)}
+.modal-title{font-size:16px;font-weight:800;margin-bottom:5px;letter-spacing:-.3px}
+.modal-sub{font-size:12px;font-family:var(--fm);color:var(--mut);margin-bottom:20px;line-height:1.5}
+.modal-footer{display:flex;gap:9px;margin-top:18px}
+.btn-modal-ok{flex:1;background:linear-gradient(135deg,var(--ac3),var(--ac2));border:none;border-radius:9px;padding:11px;font-family:var(--fh);font-size:13px;font-weight:800;color:#04070f;cursor:pointer;transition:opacity .2s}
+.btn-modal-ok:hover{opacity:.88}
+.btn-modal-cancel{flex:1;background:transparent;border:1px solid var(--b2);border-radius:9px;padding:11px;font-family:var(--fh);font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;transition:all .2s}
+.btn-modal-cancel:hover{border-color:var(--b3);color:var(--txt)}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--s2);border:1px solid var(--b2);border-radius:10px;padding:12px 18px;font-size:12px;font-family:var(--fm);color:var(--txt);z-index:9999;box-shadow:var(--sh);transform:translateY(80px);opacity:0;transition:all .3s;pointer-events:none;max-width:300px;line-height:1.5}
+.toast.vis{transform:translateY(0);opacity:1}
+.toast.ok{border-color:rgba(31,214,114,.35);color:var(--buy)}
+.toast.er{border-color:rgba(240,67,78,.3);color:var(--sell)}
+
+/* FOOTER */
+footer{border-top:1px solid var(--b1);padding:16px 20px;text-align:center;font-size:10px;font-family:var(--fm);color:rgba(107,158,150,.25);letter-spacing:.5px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="glow" id="g1"></div>
+<div class="glow" id="g2"></div>
+
+<!-- ═══════════════ LOGIN VIEW ═══════════════ -->
+<div id="vLogin" class="view">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <div class="auth-logo-ic">📈</div>
+        <div class="auth-logo-tx">AI<em>Pro</em>Trading</div>
+      </div>
+      <h2 class="auth-title">Selamat Datang</h2>
+      <p class="auth-sub">Masuk untuk mengakses analisis chart AI</p>
+      <div class="alert" id="loginAlert"></div>
+      <div class="form-grp">
+        <label class="form-lbl">Username</label>
+        <input class="form-inp" type="text" id="loginUser" placeholder="Masukkan username" autocomplete="username">
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Password</label>
+        <input class="form-inp" type="password" id="loginPass" placeholder="Masukkan password" autocomplete="current-password">
+      </div>
+      <button class="btn-main" onclick="doLogin()">
+        <span>Masuk</span>
+      </button>
+      <div class="auth-link">Belum punya akun? <span onclick="showView('vRegister')">Daftar sekarang</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ REGISTER VIEW ═══════════════ -->
+<div id="vRegister" class="view">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <div class="auth-logo-ic">📈</div>
+        <div class="auth-logo-tx">AI<em>Pro</em>Trading</div>
+      </div>
+      <h2 class="auth-title">Buat Akun</h2>
+      <p class="auth-sub">Daftar gratis — dapatkan 5 analisis pertama</p>
+      <div class="alert" id="regAlert"></div>
+      <div class="form-grp">
+        <label class="form-lbl">Username</label>
+        <input class="form-inp" type="text" id="regUser" placeholder="Pilih username unik" autocomplete="username">
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Email</label>
+        <input class="form-inp" type="email" id="regEmail" placeholder="email@kamu.com" autocomplete="email">
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Password</label>
+        <input class="form-inp" type="password" id="regPass" placeholder="Min. 6 karakter" autocomplete="new-password">
+      </div>
+      <div class="form-grp">
+        <label class="form-lbl">Konfirmasi Password</label>
+        <input class="form-inp" type="password" id="regPass2" placeholder="Ulangi password" autocomplete="new-password">
+      </div>
+      <button class="btn-main" onclick="doRegister()">
+        <span>Daftar Sekarang</span>
+      </button>
+      <div class="auth-link">Sudah punya akun? <span onclick="showView('vLogin')">Masuk di sini</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP VIEW ═══════════════ -->
+<div id="vApp" class="view">
+  <nav class="app-nav">
+    <div class="nav-logo">
+      <div class="nav-logo-ic">📈</div>
+      <div class="nav-logo-tx">AI<em>Pro</em>Trading</div>
+    </div>
+    <div class="nav-right">
+      <div class="nav-limit" id="navLimit">⚡ — Limit</div>
+      <div class="nav-user">Hai, <span id="navUser">—</span></div>
+      <button class="nav-btn admin" id="navAdmin" onclick="showView('vAdmin')" style="display:none">⚙ Admin</button>
+      <button class="nav-btn" onclick="doLogout()">Keluar</button>
+    </div>
+  </nav>
+
+  <div class="app-body">
+    <!-- API KEY BAR -->
+    <div class="api-bar">
+      <span class="api-bar-lbl">🔑 Gemini API Key</span>
+      <input type="password" class="api-bar-inp" id="appApiKey" placeholder="AIzaSy... (gratis di aistudio.google.com/app/apikey)">
+      <button class="api-bar-btn" onclick="saveAppKey()">Simpan & Test</button>
+      <div class="api-bar-status" id="appKeyStatus"></div>
+    </div>
+
+    <div class="app-grid">
+      <!-- LEFT -->
+      <div class="card">
+        <div class="card-h"><span class="card-t">Setup Analisis</span></div>
+        <div class="card-b">
+          <label class="flbl">Instrumen / Pair</label>
+          <input type="text" class="cinp" id="instr" placeholder="Contoh: XAUUSD, EURUSD, GBPUSD, BTCUSD..." value="XAUUSD">
+
+          <label class="flbl">Timeframe Chart</label>
+          <div class="tf-grid" style="margin-bottom:18px">
+            <button class="tfb on" data-tf="M1" onclick="selTF(this)">M1</button>
+            <button class="tfb" data-tf="M5" onclick="selTF(this)">M5</button>
+            <button class="tfb" data-tf="M15" onclick="selTF(this)">M15</button>
+            <button class="tfb" data-tf="M30" onclick="selTF(this)">M30</button>
+          </div>
+
+          <label class="flbl">Jam Trading Sekarang (WIB)</label>
+          <select class="cinp" id="waktu">
+            <option value="Pagi (07:00-12:00 WIB)">🌅 07:00 – 12:00 WIB &nbsp; Pagi</option>
+            <option value="Siang (12:00-17:00 WIB)">☀️ 12:00 – 17:00 WIB &nbsp; Siang</option>
+            <option value="Sore (17:00-22:00 WIB) — Sesi Paling Aktif">🌆 17:00 – 22:00 WIB &nbsp; Sore ⭐</option>
+            <option value="Malam (22:00-07:00 WIB)">🌙 22:00 – 07:00 WIB &nbsp; Malam</option>
+          </select>
+
+          <label class="flbl">Screenshot Chart MT5</label>
+          <div class="dz" id="dz">
+            <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" id="fInput" onchange="handleFile(this.files[0])">
+            <div class="dz-ic" id="dzIco">📷</div>
+            <div class="dz-tx" id="dzTx">Drop screenshot chart MT5 di sini<br>atau klik untuk pilih gambar</div>
+            <div class="dz-sx" id="dzSx">PNG · JPG · WEBP · Maks 20MB</div>
+            <img class="dz-prev" id="dzPrev" alt="preview">
+            <div class="dz-info" id="dzInfo"></div>
+            <button class="dz-clr" id="dzClr" onclick="clearImg(event)">✕</button>
+          </div>
+
+          <button class="btn-az" id="azBtn" onclick="doAnalyze()">
+            <div class="sp"></div>
+            <span class="blbl">⚡ Analisis Sekarang</span>
+          </button>
+          <div class="sb" id="sb"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="rp">
+        <div class="sigbox">
+          <div class="sig-h">
+            <span class="card-t">Sinyal Entry</span>
+            <span class="card-t" id="sigMeta" style="color:var(--ac)"></span>
+          </div>
+          <div class="sig-body">
+            <div class="sig-idle" id="sigIdle">— MENUNGGU ANALISIS —</div>
+            <div class="sig-dir" id="sigDir"></div>
+            <div class="sig-ent" id="sigEnt"></div>
+            <div class="cm" id="cMeter"><div class="cf" id="cFill" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div class="mgs" id="mgs">
+          <div class="mc"><div class="ml">Trend</div><div class="mv d" id="mTrend">—</div></div>
+          <div class="mc"><div class="ml">Momentum</div><div class="mv d" id="mMom">—</div></div>
+          <div class="mc"><div class="ml">Risk Level</div><div class="mv d" id="mRisk">—</div></div>
+          <div class="mc"><div class="ml">Konfirmasi</div><div class="mv d" id="mConf">—</div></div>
+        </div>
+
+        <div class="anbox">
+          <div class="card-h">
+            <span class="card-t">Analisis Detail AI</span>
+            <span class="card-t" style="color:rgba(88,196,172,.35)">Gemini Flash</span>
+          </div>
+          <div class="an-dots" id="anDots"><span></span><span></span><span></span></div>
+          <div class="an-idle" id="anIdle">Upload chart & klik Analisis</div>
+          <div class="an-con" id="anCon"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="hist-sec">
+      <div class="hist-h">
+        <span class="hist-ti">Riwayat Analisis</span>
+        <button class="hist-clr" onclick="clearHist()">Hapus Semua</button>
+      </div>
+      <div class="hlist" id="hlist"></div>
+    </div>
+  </div>
+  <footer>AI PRO TRADING · Powered by Google Gemini (Gratis) · Bukan saran investasi</footer>
+</div>
+
+<!-- ═══════════════ ADMIN VIEW ═══════════════ -->
+<div id="vAdmin" class="view">
+  <nav class="app-nav">
+    <div class="nav-logo">
+      <div class="nav-logo-ic">⚙️</div>
+      <div class="nav-logo-tx">Admin <em>Panel</em></div>
+    </div>
+    <div class="nav-right">
+      <button class="nav-btn" onclick="showView('vApp')">← Kembali ke App</button>
+      <button class="nav-btn" onclick="doLogout()">Keluar</button>
+    </div>
+  </nav>
+  <div class="admin-wrap">
+    <div class="admin-header">
+      <div class="admin-title">Dashboard <span>Admin</span></div>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="atab on" onclick="selTab('tabUsers',this)">👥 Manajemen User</button>
+      <button class="atab" onclick="selTab('tabSettings',this)">🔑 Pengaturan API</button>
+      <button class="atab" onclick="selTab('tabStats',this)">📊 Statistik</button>
+    </div>
+
+    <!-- TAB: USERS -->
+    <div class="tab-pane on" id="tabUsers">
+      <!-- ADD LIMIT PANEL -->
+      <div class="add-lim-panel">
+        <div class="add-lim-title">➕ Tambah / Kurangi Limit User</div>
+        <div class="add-lim-row">
+          <div class="add-lim-grp">
+            <span class="add-lim-lbl">Pilih User</span>
+            <select class="add-lim-inp" id="selUser"></select>
+          </div>
+          <div class="add-lim-grp" style="max-width:130px">
+            <span class="add-lim-lbl">Jumlah Limit</span>
+            <input type="number" class="add-lim-inp" id="addLimVal" placeholder="cth: 50" min="1" max="9999">
+          </div>
+          <button class="btn-add-lim" onclick="bulkAddLimit()">✚ Tambah Limit</button>
+          <button class="btn-add-lim" style="background:rgba(240,67,78,.1);border-color:rgba(240,67,78,.3);color:var(--sell)" onclick="bulkSubLimit()">– Kurangi</button>
+        </div>
+      </div>
+
+      <!-- USER TABLE -->
+      <div class="card">
+        <div class="card-h">
+          <span class="card-t">Semua User Terdaftar</span>
+          <span class="card-t" id="userCount" style="color:var(--ac)"></span>
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl" id="userTable">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Limit Sisa</th>
+                <th>Total Digunakan</th>
+                <th>Daftar</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="userTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: SETTINGS -->
+    <div class="tab-pane" id="tabSettings">
+      <div class="settings-card">
+        <div class="settings-title">🔑 Gemini API Key (Kunci Global)</div>
+        <div class="settings-row">
+          <input type="password" class="settings-inp" id="adminApiKey" placeholder="AIzaSy... — Berlaku untuk semua user">
+          <button class="btn-settings-save" onclick="saveAdminKey()">Simpan Key</button>
+        </div>
+        <div class="settings-note">
+          Key ini digunakan oleh seluruh pengguna. Dapatkan gratis di
+          <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com/app/apikey</a><br>
+          <b style="color:var(--txt)">Kuota gratis:</b> 1.500 analisis/hari · 15/menit · Tanpa kartu kredit.
+        </div>
+      </div>
+      <div class="settings-card">
+        <div class="settings-title">⚙️ Pengaturan Default</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+          <div>
+            <div class="add-lim-lbl" style="margin-bottom:6px">Limit Awal User Baru</div>
+            <input type="number" class="add-lim-inp" id="defaultLimit" placeholder="Default: 5" min="0" max="9999">
+          </div>
+        </div>
+        <button class="btn-settings-save" onclick="saveSettings()">Simpan Pengaturan</button>
+      </div>
+    </div>
+
+    <!-- TAB: STATS -->
+    <div class="tab-pane" id="tabStats">
+      <div class="stats-row" id="statsRow"></div>
+      <div class="card">
+        <div class="card-h"><span class="card-t">Log Aktivitas Terakhir</span></div>
+        <div style="padding:16px">
+          <div id="actLog" style="font-family:var(--fm);font-size:11px;color:var(--mut);line-height:2;max-height:320px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <footer>AI PRO TRADING · Admin Panel</footer>
+</div>
+
+<!-- ═══════════════ MODAL ═══════════════ -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Konfirmasi</div>
+    <div class="modal-sub" id="modalSub"></div>
+    <div id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn-modal-cancel" onclick="closeModal()">Batal</button>
+      <button class="btn-modal-ok" id="modalOk" onclick="modalConfirm()">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// DATABASE — localStorage CRUD
+// ═══════════════════════════════════════════════════
+var DB = {
+  getUsers: function(){ try{ return JSON.parse(localStorage.getItem('apt_users')||'[]'); }catch(e){ return []; } },
+  setUsers: function(u){ localStorage.setItem('apt_users', JSON.stringify(u)); },
+  getSession: function(){ try{ return JSON.parse(localStorage.getItem('apt_sess')||'null'); }catch(e){ return null; } },
+  setSession: function(s){ localStorage.setItem('apt_sess', JSON.stringify(s)); },
+  clearSession: function(){ localStorage.removeItem('apt_sess'); },
+  getSettings: function(){ try{ return JSON.parse(localStorage.getItem('apt_settings')||'{}'); }catch(e){ return {}; } },
+  setSettings: function(s){ localStorage.setItem('apt_settings', JSON.stringify(s)); },
+  getHist: function(uid){ try{ return JSON.parse(localStorage.getItem('apt_hist_'+uid)||'[]'); }catch(e){ return []; } },
+  setHist: function(uid,h){ localStorage.setItem('apt_hist_'+uid, JSON.stringify(h)); },
+  getLog: function(){ try{ return JSON.parse(localStorage.getItem('apt_log')||'[]'); }catch(e){ return []; } },
+  addLog: function(msg){
+    var logs = DB.getLog();
+    logs.unshift({ msg:msg, t: new Date().toLocaleString('id-ID') });
+    if(logs.length>100) logs = logs.slice(0,100);
+    localStorage.setItem('apt_log', JSON.stringify(logs));
+  }
+};
+
+// Simple hash (untuk demo — bukan production security)
+function simpleHash(s){
+  var h = 0;
+  for(var i=0;i<s.length;i++){ h = ((h<<5)-h)+s.charCodeAt(i); h|=0; }
+  return 'h_'+Math.abs(h).toString(36)+'_'+s.length;
+}
+
+// ═══════════════════════════════════════════════════
+// SEED ADMIN (jika belum ada)
+// ═══════════════════════════════════════════════════
+function seedAdmin(){
+  var users = DB.getUsers();
+  var hasAdmin = users.some(function(u){ return u.isAdmin; });
+  if(!hasAdmin){
+    users.push({
+      id:'admin_0', username:'admin', email:'admin@aiprotrading.id',
+      password: simpleHash('admin123'), limit:999999,
+      totalUsed:0, isAdmin:true,
+      createdAt: new Date().toISOString().split('T')[0]
+    });
+    DB.setUsers(users);
+  }
+  // Default settings
+  var s = DB.getSettings();
+  if(!s.defaultLimit) { s.defaultLimit=5; DB.setSettings(s); }
+}
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+var TF = 'M1';
+var imgB64 = null;
+var imgType = null;
+var modalAction = null;
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+window.addEventListener('load', function(){
+  seedAdmin();
+  var sess = DB.getSession();
+  if(sess){
+    var users = DB.getUsers();
+    var user = users.find(function(u){ return u.id===sess.userId; });
+    if(user){ initApp(user); }
+    else { DB.clearSession(); showView('vLogin'); }
+  } else {
+    showView('vLogin');
+  }
+  // Enter key support
+  document.getElementById('loginPass').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
+  document.getElementById('loginUser').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
+  document.getElementById('regPass2').addEventListener('keydown', function(e){ if(e.key==='Enter') doRegister(); });
+  // Drag drop
+  var dz = document.getElementById('dz');
+  dz.addEventListener('dragover', function(e){ e.preventDefault(); dz.classList.add('ov'); });
+  dz.addEventListener('dragleave', function(){ dz.classList.remove('ov'); });
+  dz.addEventListener('drop', function(e){ e.preventDefault(); dz.classList.remove('ov'); var f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+  // Auto-select waktu WIB
+  var h = new Date().getUTCHours()+7; if(h>=24)h-=24;
+  var sel = document.getElementById('waktu');
+  if(h>=7&&h<12) sel.selectedIndex=0;
+  else if(h>=12&&h<17) sel.selectedIndex=1;
+  else if(h>=17&&h<22) sel.selectedIndex=2;
+  else sel.selectedIndex=3;
+});
+
+// ═══════════════════════════════════════════════════
+// VIEW MANAGER
+// ═══════════════════════════════════════════════════
+function showView(name){
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  document.getElementById(name).classList.add('active');
+  if(name==='vAdmin') renderAdmin();
+}
+
+// ═══════════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════════
+function doLogin(){
+  var username = document.getElementById('loginUser').value.trim();
+  var password = document.getElementById('loginPass').value;
+  var alert = document.getElementById('loginAlert');
+  alert.className='alert'; alert.style.display='none';
+  if(!username||!password){ showAlert('loginAlert','Isi username dan password terlebih dahulu.','er'); return; }
+  var users = DB.getUsers();
+  var user = users.find(function(u){ return u.username.toLowerCase()===username.toLowerCase(); });
+  if(!user){ showAlert('loginAlert','Username tidak ditemukan.','er'); return; }
+  if(user.password!==simpleHash(password)){ showAlert('loginAlert','Password salah.','er'); return; }
+  DB.setSession({ userId:user.id, username:user.username, isAdmin:user.isAdmin });
+  DB.addLog('[LOGIN] '+user.username);
+  initApp(user);
+}
+
+function doRegister(){
+  var username = document.getElementById('regUser').value.trim();
+  var email = document.getElementById('regEmail').value.trim();
+  var pass = document.getElementById('regPass').value;
+  var pass2 = document.getElementById('regPass2').value;
+  if(!username||!email||!pass||!pass2){ showAlert('regAlert','Semua kolom wajib diisi.','er'); return; }
+  if(username.length<3){ showAlert('regAlert','Username minimal 3 karakter.','er'); return; }
+  if(!/\S+@\S+\.\S+/.test(email)){ showAlert('regAlert','Format email tidak valid.','er'); return; }
+  if(pass.length<6){ showAlert('regAlert','Password minimal 6 karakter.','er'); return; }
+  if(pass!==pass2){ showAlert('regAlert','Password dan konfirmasi tidak cocok.','er'); return; }
+  var users = DB.getUsers();
+  if(users.find(function(u){ return u.username.toLowerCase()===username.toLowerCase(); })){ showAlert('regAlert','Username sudah digunakan.','er'); return; }
+  if(users.find(function(u){ return u.email.toLowerCase()===email.toLowerCase(); })){ showAlert('regAlert','Email sudah terdaftar.','er'); return; }
+  var s = DB.getSettings();
+  var defLimit = parseInt(s.defaultLimit)||5;
+  var newUser = {
+    id:'u_'+Date.now(), username:username, email:email,
+    password:simpleHash(pass), limit:defLimit,
+    totalUsed:0, isAdmin:false,
+    createdAt: new Date().toISOString().split('T')[0]
+  };
+  users.push(newUser);
+  DB.setUsers(users);
+  DB.addLog('[REGISTER] '+username+' (limit awal: '+defLimit+')');
+  showAlert('regAlert','Akun berhasil dibuat! Silakan login.','ok');
+  setTimeout(function(){ showView('vLogin'); document.getElementById('loginUser').value=username; }, 1200);
+}
+
+function doLogout(){
+  var sess = DB.getSession();
+  if(sess) DB.addLog('[LOGOUT] '+sess.username);
+  DB.clearSession();
+  imgB64=null; imgType=null;
+  clearImgUI();
+  showView('vLogin');
+}
+
+// ═══════════════════════════════════════════════════
+// INIT APP (after login)
+// ═══════════════════════════════════════════════════
+function initApp(user){
+  document.getElementById('navUser').textContent = user.username;
+  updateNavLimit(user.limit);
+  document.getElementById('navAdmin').style.display = user.isAdmin ? 'block' : 'none';
+  // Load API key
+  var s = DB.getSettings();
+  var keyToUse = s.globalApiKey || '';
+  if(keyToUse){ document.getElementById('appApiKey').value=keyToUse; document.getElementById('appKeyStatus').textContent='✓ Key tersimpan'; document.getElementById('appKeyStatus').className='api-bar-status ok'; }
+  else { document.getElementById('appKeyStatus').className='api-bar-status'; }
+  // Load history
+  renderHist();
+  showView('vApp');
+}
+
+function updateNavLimit(lim){
+  var el = document.getElementById('navLimit');
+  el.textContent = '⚡ '+lim+' Limit';
+  el.className = 'nav-limit'+(lim<=0?' empty':lim<=3?' low':'');
+}
+
+function getCurrentUser(){
+  var sess = DB.getSession();
+  if(!sess) return null;
+  var users = DB.getUsers();
+  return users.find(function(u){ return u.id===sess.userId; }) || null;
+}
+
+// ═══════════════════════════════════════════════════
+// API KEY
+// ═══════════════════════════════════════════════════
+function saveAppKey(){
+  var k = document.getElementById('appApiKey').value.trim();
+  var stat = document.getElementById('appKeyStatus');
+  if(!k){ stat.textContent='Masukkan API Key dulu'; stat.className='api-bar-status er'; return; }
+  if(!k.startsWith('AIza')){ stat.textContent='Format salah! Harus "AIza..."'; stat.className='api-bar-status er'; return; }
+  stat.textContent='Sedang test...'; stat.className='api-bar-status if'; stat.style.display='block';
+  fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(k),{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{parts:[{text:'Reply OK'}]}],generationConfig:{maxOutputTokens:5}})
+  }).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, status:r.status, d:d}; }); })
+  .then(function(res){
+    if(res.ok&&res.d.candidates){ 
+      var s=DB.getSettings(); s.globalApiKey=k; DB.setSettings(s);
+      stat.textContent='✓ Key valid & tersimpan!'; stat.className='api-bar-status ok';
+    } else if(res.status===429){ 
+      var s=DB.getSettings(); s.globalApiKey=k; DB.setSettings(s);
+      stat.textContent='Key valid (limit menit, tunggu sebentar)'; stat.className='api-bar-status ok';
+    } else { 
+      stat.textContent='Key tidak valid: '+(res.d.error&&res.d.error.message||'Error '+res.status); 
+      stat.className='api-bar-status er'; 
+    }
+  }).catch(function(e){ stat.textContent='Gagal koneksi: '+e.message; stat.className='api-bar-status er'; });
+}
+
+function getApiKey(){
+  var s = DB.getSettings();
+  return s.globalApiKey || document.getElementById('appApiKey').value.trim();
+}
+
+// ═══════════════════════════════════════════════════
+// TF SELECT
+// ═══════════════════════════════════════════════════
+function selTF(btn){
+  document.querySelectorAll('.tfb').forEach(function(b){ b.classList.remove('on'); });
+  btn.classList.add('on'); TF=btn.dataset.tf;
+}
+
+// ═══════════════════════════════════════════════════
+// IMAGE HANDLING
+// ═══════════════════════════════════════════════════
+function handleFile(file){
+  if(!file) return;
+  if(!file.type.startsWith('image/')){ showSB('File harus gambar (PNG/JPG/WEBP)','er'); return; }
+  if(file.size>20*1024*1024){ showSB('File terlalu besar. Maksimal 20MB.','er'); return; }
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var image = new Image();
+    image.onload = function(){
+      // COMPRESS: max 1024px, JPEG quality 0.85
+      var MAX=1024, w=image.width, h=image.height;
+      if(w>MAX||h>MAX){
+        if(w>h){ h=Math.round(h*MAX/w); w=MAX; }
+        else { w=Math.round(w*MAX/h); h=MAX; }
+      }
+      var canvas=document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(image,0,0,w,h);
+      var compressed=canvas.toDataURL('image/jpeg',0.85);
+      imgB64=compressed.split(',')[1]; imgType='image/jpeg';
+      var osz=Math.round(file.size/1024), nsz=Math.round(imgB64.length*0.75/1024);
+      document.getElementById('dzPrev').src=compressed;
+      document.getElementById('dzPrev').classList.add('vis');
+      document.getElementById('dzInfo').textContent='Asli: '+osz+'KB → Terkompresi: '+nsz+'KB ('+w+'×'+h+'px)';
+      document.getElementById('dzInfo').classList.add('vis');
+      document.getElementById('dzClr').classList.add('vis');
+      document.getElementById('dzIco').style.display='none';
+      document.getElementById('dzTx').style.display='none';
+      document.getElementById('dzSx').style.display='none';
+      document.getElementById('fInput').style.pointerEvents='none';
+      hideSB();
+    };
+    image.onerror = function(){ showSB('Gagal membaca gambar. Coba file lain.','er'); };
+    image.src=e.target.result;
+  };
+  reader.onerror = function(){ showSB('Gagal membaca file.','er'); };
+  reader.readAsDataURL(file);
+}
+
+function clearImg(e){ if(e) e.stopPropagation(); imgB64=null; imgType=null; clearImgUI(); }
+function clearImgUI(){
+  var prev=document.getElementById('dzPrev');
+  if(prev){ prev.src=''; prev.classList.remove('vis'); }
+  var info=document.getElementById('dzInfo');
+  if(info) info.classList.remove('vis');
+  var clr=document.getElementById('dzClr');
+  if(clr) clr.classList.remove('vis');
+  var ico=document.getElementById('dzIco');
+  if(ico) ico.style.display='';
+  var tx=document.getElementById('dzTx');
+  if(tx) tx.style.display='';
+  var sx=document.getElementById('dzSx');
+  if(sx) sx.style.display='';
+  var fi=document.getElementById('fInput');
+  if(fi){ fi.value=''; fi.style.pointerEvents=''; }
+  hideSB();
+}
+
+// ═══════════════════════════════════════════════════
+// STATUS BAR
+// ═══════════════════════════════════════════════════
+function showSB(msg,type){
+  var el=document.getElementById('sb');
+  var spin=type==='ld'?'<div class="sb-sp"></div>':'';
+  el.innerHTML=spin+'<span>'+esc(msg)+'</span>';
+  el.className='sb vis '+type;
+}
+function hideSB(){ document.getElementById('sb').className='sb'; }
+
+// ═══════════════════════════════════════════════════
+// RESET RESULT UI
+// ═══════════════════════════════════════════════════
+function resetResult(){
+  document.getElementById('sigIdle').style.display='';
+  var sd=document.getElementById('sigDir'); sd.className='sig-dir'; sd.textContent='';
+  document.getElementById('sigEnt').classList.remove('vis');
+  document.getElementById('cMeter').classList.remove('vis');
+  document.getElementById('cFill').style.width='0%';
+  document.getElementById('mgs').classList.remove('vis');
+  document.getElementById('anDots').classList.remove('vis');
+  document.getElementById('anCon').classList.remove('vis');
+  document.getElementById('anCon').innerHTML='';
+  document.getElementById('anIdle').classList.remove('hid');
+  document.getElementById('anIdle').textContent='Upload chart & klik Analisis';
+  document.getElementById('anIdle').style.color='';
+  document.getElementById('sigMeta').textContent='';
+}
+
+// ═══════════════════════════════════════════════════
+// MAIN ANALYZE — multi-model, auto-retry
+// ═══════════════════════════════════════════════════
+// Model list: dicoba satu per satu sampai berhasil
+var MODELS = [
+  'gemini-1.5-flash',
+  'gemini-1.5-flash-8b',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite'
+];
+
+function callGemini(key, modelName, imgB64, imgType, prompt){
+  var url='https://generativelanguage.googleapis.com/v1beta/models/'+modelName+':generateContent?key='+encodeURIComponent(key);
+  return fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      contents:[{parts:[{inline_data:{mime_type:imgType,data:imgB64}},{text:prompt}]}],
+      generationConfig:{temperature:0.15,maxOutputTokens:1200}
+    })
+  }).then(function(r){ return r.json().then(function(d){ return {ok:r.ok,status:r.status,d:d,model:modelName}; }); });
+}
+
+function tryModels(key, models, imgB64, imgType, prompt, idx){
+  idx = idx||0;
+  if(idx>=models.length) return Promise.reject(new Error('Semua model tidak tersedia saat ini. Coba lagi dalam 1-2 menit.'));
+  var model = models[idx];
+  showSB('Mencoba model '+model+'...','ld');
+  return callGemini(key, model, imgB64, imgType, prompt).then(function(res){
+    if(res.ok) return res;
+    // 429 = rate limit model ini, coba model berikutnya
+    if(res.status===429){
+      showSB('Model '+model+' penuh, mencoba model lain...','ld');
+      return tryModels(key, models, imgB64, imgType, prompt, idx+1);
+    }
+    // 503 = server overload, coba model berikutnya
+    if(res.status===503){
+      return tryModels(key, models, imgB64, imgType, prompt, idx+1);
+    }
+    // 400/403 = key salah, tidak perlu coba model lain
+    if(res.status===400||res.status===403){
+      var em=(res.d.error&&res.d.error.message)||'';
+      if(res.status===403||em.toLowerCase().indexOf('api key')>=0){
+        return Promise.reject(new Error('API Key ditolak. Pastikan key benar di kolom atas, lalu klik "Simpan & Test".'));
+      }
+      return Promise.reject(new Error('Request error: '+em));
+    }
+    // Error lain, coba model berikutnya
+    return tryModels(key, models, imgB64, imgType, prompt, idx+1);
+  }).catch(function(err){
+    // Network error / CORS — coba model berikutnya
+    if(err.message.indexOf('API Key')>=0||err.message.indexOf('Semua model')>=0) return Promise.reject(err);
+    return tryModels(key, models, imgB64, imgType, prompt, idx+1);
+  });
+}
+
+function doAnalyze(){
+  var key=getApiKey();
+  var user=getCurrentUser();
+
+  if(!key||!key.startsWith('AIza')){ showSB('Masukkan Gemini API Key dulu lalu klik "Simpan & Test"!','er'); return; }
+  if(!user){ showSB('Sesi habis. Silakan login ulang.','er'); doLogout(); return; }
+  if(user.limit<=0){ showSB('Limit Anda habis (0). Hubungi admin untuk menambah limit.','er'); return; }
+  if(!imgB64){ showSB('Upload screenshot chart MT5 dulu!','er'); return; }
+
+  var instr=document.getElementById('instr').value.trim()||'Unknown';
+  var waktu=document.getElementById('waktu').value;
+  var btn=document.getElementById('azBtn');
+
+  btn.disabled=true; btn.classList.add('ld');
+  resetResult();
+  document.getElementById('anDots').classList.add('vis');
+  document.getElementById('anIdle').classList.add('hid');
+  showSB('Menghubungi AI... (otomatis ganti model jika penuh)','ld');
+
+  var prompt='Kamu adalah AI analis trading profesional spesialis scalping dan momentum trading pada MetaTrader 5.\n'+
+    'Data:\n- Instrumen: '+instr+'\n- Timeframe: '+TF+'\n- Jam trading: '+waktu+'\n\n'+
+    'Analisis chart ini berdasarkan: price action, pola candlestick, support/resistance, momentum, tren, dan indikator yang terlihat.\n\n'+
+    'PERHATIAN PENTING:\n'+
+    '- Jika gambar gelap/hitam/tidak jelas, tetap beri analisis berdasarkan konteks dan tulis "Chart tidak terbaca dengan jelas" di analysis\n'+
+    '- Jangan pernah menolak memberikan respons JSON\n\n'+
+    'Jawab HANYA dalam format JSON ini, tanpa teks lain:\n'+
+    '{"signal":"BUY","confidence":75,"trend":"BULLISH","momentum":"KUAT","risk":"SEDANG","confirmations":3,'+
+    '"entry_reason":"alasan singkat entry 1 kalimat","analysis":"3 paragraf analisis bahasa Indonesia",'+
+    '"sl_suggestion":"saran stop loss","tp_suggestion":"saran take profit"}';
+
+  tryModels(key, MODELS, imgB64, imgType, prompt)
+  .then(function(res){
+    var rawText='';
+    if(res.d.candidates&&res.d.candidates[0]&&res.d.candidates[0].content&&res.d.candidates[0].content.parts){
+      rawText=res.d.candidates[0].content.parts.map(function(p){ return p.text||''; }).join('');
+    }
+    if(!rawText) throw new Error('AI tidak memberikan respons. Coba upload chart yang lebih jelas.');
+    rawText=rawText.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+    var result;
+    try{ result=JSON.parse(rawText); }
+    catch(pe){
+      var m=rawText.match(/\{[\s\S]*\}/);
+      if(m){ try{ result=JSON.parse(m[0]); }catch(e2){ throw new Error('Format respons tidak valid. Coba lagi.'); } }
+      else { throw new Error('AI merespons di luar format. Coba lagi.'); }
+    }
+    // Deduct limit
+    var users=DB.getUsers();
+    var idx=users.findIndex(function(u){ return u.id===user.id; });
+    if(idx>=0){
+      users[idx].limit=Math.max(0,users[idx].limit-1);
+      users[idx].totalUsed=(users[idx].totalUsed||0)+1;
+      DB.setUsers(users);
+      updateNavLimit(users[idx].limit);
+    }
+    DB.addLog('[ANALISIS] '+user.username+' - '+instr+' '+TF+' ('+res.model+') → '+(result.signal||'?'));
+    showResult(result, instr);
+    saveHist(result, instr, TF, waktu);
+    hideSB();
+  })
+  .catch(function(err){
+    document.getElementById('anDots').classList.remove('vis');
+    document.getElementById('anIdle').classList.remove('hid');
+    var msg=err.message||'Terjadi kesalahan. Coba lagi.';
+    document.getElementById('anIdle').textContent='⚠ '+msg;
+    document.getElementById('anIdle').style.color='var(--sell)';
+    showSB('⚠ '+msg,'er');
+  })
+  .finally(function(){
+    btn.disabled=false; btn.classList.remove('ld');
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// SHOW RESULT
+// ═══════════════════════════════════════════════════
+function showResult(r, instr){
+  document.getElementById('anDots').classList.remove('vis');
+  var sig=String(r.signal||'HOLD').toUpperCase();
+  var cls=sig==='BUY'?'buy':sig==='SELL'?'sell':'hold';
+  var icon=sig==='BUY'?'▲ BUY':sig==='SELL'?'▼ SELL':'◆ HOLD';
+  var sd=document.getElementById('sigDir');
+  sd.textContent=icon; sd.className='sig-dir '+cls;
+  document.getElementById('sigIdle').style.display='none';
+  document.getElementById('sigMeta').textContent=instr+' · '+TF;
+  var ent=String(r.entry_reason||'');
+  if(ent){ document.getElementById('sigEnt').textContent=ent; document.getElementById('sigEnt').classList.add('vis'); }
+  var conf=Math.min(100,Math.max(0,parseInt(r.confidence)||50));
+  document.getElementById('cMeter').classList.add('vis');
+  document.getElementById('cFill').className='cf '+cls;
+  setTimeout(function(){ document.getElementById('cFill').style.width=conf+'%'; },80);
+  // Metrics
+  var trend=String(r.trend||'—').toUpperCase();
+  var tEl=document.getElementById('mTrend'); tEl.textContent=trend;
+  tEl.className='mv '+(trend==='BULLISH'?'g':trend==='BEARISH'?'r':'a');
+  var mom=String(r.momentum||'—');
+  var mEl=document.getElementById('mMom'); mEl.textContent=mom;
+  mEl.className='mv '+(mom==='KUAT'?'g':mom==='LEMAH'?'r':'a');
+  var risk=String(r.risk||'—');
+  var rEl=document.getElementById('mRisk'); rEl.textContent=risk;
+  rEl.className='mv '+(risk==='RENDAH'?'g':risk==='TINGGI'?'r':'a');
+  var cv=parseInt(r.confirmations)||0;
+  var cEl=document.getElementById('mConf'); cEl.textContent=cv+'/5';
+  cEl.className='mv '+(cv>=4?'g':cv>=2?'a':'r');
+  document.getElementById('mgs').classList.add('vis');
+  // Analysis
+  var html='';
+  String(r.analysis||'').split('\n').filter(function(p){ return p.trim(); }).forEach(function(p){
+    html+='<p style="margin-bottom:9px;">'+esc(p)+'</p>';
+  });
+  if(r.sl_suggestion) html+='<p style="margin-top:10px;padding-top:9px;border-top:1px solid var(--b1)"><b style="color:var(--sell)">⛔ Stop Loss:</b> '+esc(String(r.sl_suggestion))+'</p>';
+  if(r.tp_suggestion) html+='<p style="margin-top:5px"><b style="color:var(--buy)">🎯 Take Profit:</b> '+esc(String(r.tp_suggestion))+'</p>';
+  html+='<p style="margin-top:9px;font-size:9px;opacity:.28">Confidence: '+conf+'% · '+new Date().toLocaleTimeString('id-ID')+'</p>';
+  var ac=document.getElementById('anCon'); ac.innerHTML=html; ac.classList.add('vis');
+  document.getElementById('anIdle').classList.add('hid');
+}
+
+// ═══════════════════════════════════════════════════
+// HISTORY
+// ═══════════════════════════════════════════════════
+function saveHist(r,instr,tf,waktu){
+  var sess=DB.getSession(); if(!sess) return;
+  var h=DB.getHist(sess.userId);
+  h.unshift({ id:Date.now(), signal:String(r.signal||'HOLD').toUpperCase(), conf:r.confidence||0, instr:instr, tf:tf, waktu:waktu.split(' ')[0]+' '+waktu.split('(')[0].trim(), entry:String(r.entry_reason||''), time:new Date().toLocaleString('id-ID') });
+  if(h.length>30) h=h.slice(0,30);
+  DB.setHist(sess.userId,h);
+  renderHist();
+}
+
+function renderHist(){
+  var sess=DB.getSession(); if(!sess) return;
+  var h=DB.getHist(sess.userId);
+  var el=document.getElementById('hlist');
+  if(!h.length){ el.innerHTML='<div class="hemp">Belum ada riwayat analisis</div>'; return; }
+  el.innerHTML=h.map(function(x){
+    var c=x.signal.toLowerCase(); if(c!=='buy'&&c!=='sell') c='hold';
+    return '<div class="hi"><span class="hbg '+c+'">'+x.signal+'</span>'+
+      '<div class="hinfo"><b style="color:var(--txt)">'+esc(x.instr)+'</b> · '+x.tf+
+      ' <span style="opacity:.45">'+x.conf+'%</span>'+
+      '<br><span style="font-size:9px;">'+esc(x.entry)+'</span></div>'+
+      '<span class="htm">'+x.time+'</span></div>';
+  }).join('');
+}
+
+function clearHist(){
+  var sess=DB.getSession(); if(!sess) return;
+  if(!confirm('Hapus semua riwayat?')) return;
+  DB.setHist(sess.userId,[]);
+  renderHist();
+}
+
+// ═══════════════════════════════════════════════════
+// ADMIN PANEL
+// ═══════════════════════════════════════════════════
+function selTab(id, btn){
+  document.querySelectorAll('.atab').forEach(function(b){ b.classList.remove('on'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('on'); });
+  btn.classList.add('on');
+  document.getElementById(id).classList.add('on');
+  if(id==='tabStats') renderStats();
+}
+
+function renderAdmin(){
+  // Populate user select
+  var users=DB.getUsers().filter(function(u){ return !u.isAdmin; });
+  var sel=document.getElementById('selUser');
+  sel.innerHTML='<option value="">-- Pilih User --</option>'+
+    users.map(function(u){ return '<option value="'+u.id+'">'+esc(u.username)+' (sisa: '+u.limit+')</option>'; }).join('');
+  // Load api key
+  var s=DB.getSettings();
+  if(s.globalApiKey) document.getElementById('adminApiKey').value=s.globalApiKey;
+  if(s.defaultLimit) document.getElementById('defaultLimit').value=s.defaultLimit;
+  // Render table
+  renderUserTable();
+}
+
+function renderUserTable(){
+  var users=DB.getUsers();
+  var tbody=document.getElementById('userTbody');
+  document.getElementById('userCount').textContent=users.length+' users';
+  if(!users.length){ tbody.innerHTML='<tr><td colspan="7" class="no-users">Belum ada user</td></tr>'; return; }
+  tbody.innerHTML=users.map(function(u){
+    var limCls=u.limit<=0?'empty':u.limit<=3?'low':'';
+    var delBtn=u.isAdmin?'<button class="btn-sm del" disabled>Hapus</button>':'<button class="btn-sm del" onclick="delUser(\''+u.id+'\')">Hapus</button>';
+    var addBtn=u.isAdmin?'—':'<button class="btn-sm add" onclick="quickAdd(\''+u.id+'\')">+10</button>';
+    return '<tr>'+
+      '<td><b style="color:var(--txt)">'+esc(u.username)+'</b></td>'+
+      '<td>'+esc(u.email)+'</td>'+
+      '<td><span class="role-badge '+(u.isAdmin?'admin':'user')+'">'+(u.isAdmin?'ADMIN':'USER')+'</span></td>'+
+      '<td><span class="lim-badge '+limCls+'">'+(u.isAdmin?'∞':u.limit)+'</span></td>'+
+      '<td>'+(u.totalUsed||0)+'</td>'+
+      '<td>'+esc(u.createdAt||'-')+'</td>'+
+      '<td><div class="tbl-acts">'+addBtn+'<button class="btn-sm pw" onclick="resetPw(\''+u.id+'\')">Reset PW</button>'+delBtn+'</div></td>'+
+      '</tr>';
+  }).join('');
+}
+
+function bulkAddLimit(){
+  var uid=document.getElementById('selUser').value;
+  var val=parseInt(document.getElementById('addLimVal').value);
+  if(!uid){ showToast('Pilih user terlebih dahulu','er'); return; }
+  if(!val||val<=0){ showToast('Masukkan jumlah limit yang valid','er'); return; }
+  modLimit(uid, +val);
+}
+function bulkSubLimit(){
+  var uid=document.getElementById('selUser').value;
+  var val=parseInt(document.getElementById('addLimVal').value);
+  if(!uid){ showToast('Pilih user terlebih dahulu','er'); return; }
+  if(!val||val<=0){ showToast('Masukkan jumlah yang valid','er'); return; }
+  modLimit(uid, -val);
+}
+function quickAdd(uid){ modLimit(uid, 10); }
+
+function modLimit(uid, amount){
+  var users=DB.getUsers();
+  var idx=users.findIndex(function(u){ return u.id===uid; });
+  if(idx<0){ showToast('User tidak ditemukan','er'); return; }
+  users[idx].limit=Math.max(0,users[idx].limit+amount);
+  DB.setUsers(users);
+  DB.addLog('[LIMIT] '+users[idx].username+' '+(amount>0?'+':'')+amount+' → '+users[idx].limit);
+  showToast((amount>0?'Ditambah ':'Dikurangi ')+Math.abs(amount)+' limit untuk '+users[idx].username,'ok');
+  renderAdmin();
+}
+
+function delUser(uid){
+  var users=DB.getUsers();
+  var u=users.find(function(x){ return x.id===uid; });
+  if(!u) return;
+  showModal('Hapus User','Yakin ingin menghapus user <b style="color:var(--txt)">'+esc(u.username)+'</b>? Aksi ini tidak bisa dibatalkan.','',function(){
+    var users2=DB.getUsers().filter(function(x){ return x.id!==uid; });
+    DB.setUsers(users2);
+    DB.addLog('[DELETE USER] '+u.username);
+    showToast('User '+u.username+' dihapus','ok');
+    renderAdmin();
+  });
+}
+
+function resetPw(uid){
+  var users=DB.getUsers();
+  var u=users.find(function(x){ return x.id===uid; });
+  if(!u) return;
+  var inp='<div style="margin-top:4px"><label class="add-lim-lbl" style="margin-bottom:6px;display:block">Password Baru</label><input type="password" class="add-lim-inp" id="newPwInp" placeholder="Min 6 karakter" style="width:100%"></div>';
+  showModal('Reset Password','User: <b style="color:var(--txt)">'+esc(u.username)+'</b>',inp,function(){
+    var np=document.getElementById('newPwInp').value;
+    if(!np||np.length<6){ showToast('Password min 6 karakter','er'); return false; }
+    var users2=DB.getUsers();
+    var idx=users2.findIndex(function(x){ return x.id===uid; });
+    if(idx>=0){ users2[idx].password=simpleHash(np); DB.setUsers(users2); }
+    DB.addLog('[RESET PW] '+u.username);
+    showToast('Password '+u.username+' berhasil direset','ok');
+  });
+}
+
+function saveAdminKey(){
+  var k=document.getElementById('adminApiKey').value.trim();
+  if(!k){ showToast('Masukkan API Key','er'); return; }
+  if(!k.startsWith('AIza')){ showToast('Format salah! Harus "AIza..."','er'); return; }
+  var s=DB.getSettings(); s.globalApiKey=k; DB.setSettings(s);
+  document.getElementById('appApiKey').value=k;
+  DB.addLog('[SETTINGS] API Key diperbarui');
+  showToast('API Key global tersimpan','ok');
+}
+
+function saveSettings(){
+  var dl=parseInt(document.getElementById('defaultLimit').value)||5;
+  var s=DB.getSettings(); s.defaultLimit=dl; DB.setSettings(s);
+  showToast('Pengaturan tersimpan (limit awal: '+dl+')','ok');
+}
+
+function renderStats(){
+  var users=DB.getUsers();
+  var totalU=users.filter(function(u){ return !u.isAdmin; }).length;
+  var totalUsed=users.reduce(function(a,u){ return a+(u.totalUsed||0); },0);
+  var totalLim=users.filter(function(u){ return !u.isAdmin; }).reduce(function(a,u){ return a+u.limit; },0);
+  var emptyU=users.filter(function(u){ return !u.isAdmin&&u.limit<=0; }).length;
+  var sr=document.getElementById('statsRow');
+  sr.innerHTML=''+
+    '<div class="stat-c"><div class="stat-l">Total User</div><div class="stat-v a">'+totalU+'</div></div>'+
+    '<div class="stat-c"><div class="stat-l">Total Analisis</div><div class="stat-v g">'+totalUsed+'</div></div>'+
+    '<div class="stat-c"><div class="stat-l">Total Limit Tersisa</div><div class="stat-v y">'+totalLim+'</div></div>'+
+    '<div class="stat-c"><div class="stat-l">User Limit Habis</div><div class="stat-v r">'+emptyU+'</div></div>';
+  var logs=DB.getLog();
+  var al=document.getElementById('actLog');
+  if(!logs.length){ al.textContent='Belum ada aktivitas'; return; }
+  al.innerHTML=logs.map(function(l){ return '<div>'+esc(l.t)+' &nbsp;&nbsp; '+esc(l.msg)+'</div>'; }).join('');
+}
+
+// ═══════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════
+function showModal(title, sub, bodyHtml, cb){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalSub').innerHTML=sub;
+  document.getElementById('modalBody').innerHTML=bodyHtml;
+  modalAction=cb;
+  document.getElementById('modalBg').classList.add('vis');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('vis'); modalAction=null; }
+function modalConfirm(){ if(modalAction){ var r=modalAction(); if(r!==false) closeModal(); } else closeModal(); }
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+var toastTimer=null;
+function showToast(msg,type){
+  clearTimeout(toastTimer);
+  var el=document.getElementById('toast');
+  el.textContent=msg; el.className='toast vis '+(type||'');
+  toastTimer=setTimeout(function(){ el.className='toast'; },3200);
+}
+
+// ═══════════════════════════════════════════════════
+// ALERT (auth pages)
+// ═══════════════════════════════════════════════════
+function showAlert(id,msg,type){
+  var el=document.getElementById(id);
+  el.textContent=msg; el.className='alert '+type;
+}
+
+// ═══════════════════════════════════════════════════
+// ESC HTML
+// ═══════════════════════════════════════════════════
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
